@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Турнір Аксельрода — Дилема в'язня</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #2A2A5A;
+      color: #C0C0C0;
+      font-family: 'Press Start 2P', monospace;
+      image-rendering: pixelated;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    #root { width: 100%; max-width: 1100px; margin: 0 auto; }
+
+    .header {
+      text-align: center;
+      padding: 20px 0 14px 0;
+      color: #E8B830;
+      font-size: 16px;
+      margin-bottom: 16px;
+    }
+    .header small {
+      display: block;
+      font-size: 10px;
+      color: #C0C0C0;
+      margin-top: 8px;
+    }
+
+    .container {
+      background: #3C3C3C;
+      border: 2px solid #4040C0;
+      padding: 16px;
+      width: 750px;
+      margin: 0 auto;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #4040C0;
+    }
+    .controls-row label {
+      font-size: 10px;
+      color: #D0D0D0;
+    }
+    .controls-row input[type="range"] {
+      flex: 1;
+      min-width: 70px;
+      accent-color: #E8B830;
+      height: 20px;
+    }
+    .controls-row input[type="number"] {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      background: #2A2A5A;
+      color: #E8B830;
+      border: 2px solid #8080C0;
+      padding: 4px 6px;
+      width: 100px;
+      text-align: center;
+    }
+
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-weight: bold;
+      font-size: 10px;
+      padding: 7px 12px;
+      border: 2px solid #4040C0;
+      background: #2A2A5A;
+      color: #FFFFFF;
+      cursor: pointer;
+      image-rendering: pixelated;
+    }
+    .btn:hover { background: #4040C0; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { border-color: #E8B830; color: #E8B830; }
+    .btn-primary:hover { background: #E8B830; color: #2A2A5A; }
+    .btn-success { border-color: #5CBA3A; color: #5CBA3A; }
+    .btn-success:hover { background: #5CBA3A; color: #2A2A5A; }
+    .btn-danger { border-color: #D04040; color: #D04040; }
+    .btn-danger:hover { background: #D04040; color: #2A2A5A; }
+
+    /* Турнірна таблиця */
+    .tournament-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9px;
+      margin-bottom: 16px;
+    }
+    .tournament-table th {
+      color: #E8B830;
+      border-bottom: 2px solid #E8B830;
+      padding: 8px 6px;
+      text-align: left;
+    }
+    .tournament-table th:last-child,
+    .tournament-table td:last-child { text-align: right; }
+    .tournament-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #4040C0;
+      color: #C0C0C0;
+      vertical-align: middle;
+    }
+    .tournament-table tr:hover td {
+      background: rgba(64, 64, 192, 0.2);
+      cursor: pointer;
+    }
+    .tournament-table .rank-1 td { color: #E8B830; }
+    .tournament-table .rank-2 td { color: #C0C0D0; }
+    .tournament-table .rank-3 td { color: #8B6914; }
+
+    .strat-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .strat-name .info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border: 1px solid #8080C0;
+      border-radius: 50%;
+      font-size: 8px;
+      color: #8080C0;
+      cursor: pointer;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .strat-name .info-btn:hover {
+      border-color: #E8B830;
+      color: #E8B830;
+    }
+    .strat-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Інфо-панель стратегії */
+    .strategy-info {
+      background: #2A2A5A;
+      border: 2px solid #E8B830;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 9px;
+      line-height: 1.6;
+    }
+    .strategy-info h3 {
+      color: #E8B830;
+      font-size: 10px;
+      margin-bottom: 6px;
+    }
+    .strategy-info .props {
+      color: #8080A0;
+      font-size: 8px;
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    /* Покрокова візуалізація */
+    .step-view {
+      background: #2A2A5A;
+      border: 2px solid #4040C0;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .step-view .pair-header {
+      text-align: center;
+      font-size: 14px;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .step-view .pair-header .round-num {
+      display: block;
+      font-size: 9px;
+      color: #8080A0;
+      margin-top: 4px;
+    }
+    .step-view .moves-row {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin: 10px 0;
+    }
+    .step-view .move-box {
+      padding: 8px 16px;
+      border: 2px solid;
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+      min-width: 100px;
+    }
+    .step-view .move-box .label-text {
+      display: block;
+      font-size: 8px;
+      font-weight: normal;
+      margin-bottom: 6px;
+    }
+    .step-view .move-circle {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid;
+      line-height: 16px;
+    }
+    .move-circle-c { background: #5CBA3A; border-color: #2A5A1A; }
+    .move-circle-d { background: #D04040; border-color: #6A2020; }
+    .step-view .score-line {
+      text-align: center;
+      font-size: 10px;
+      color: #D0D0D0;
+      margin-bottom: 6px;
+    }
+
+    /* Стрічка історії */
+    .history-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid #4040C0;
+    }
+    .history-strip .h-round {
+      padding: 3px 5px;
+      border: 1px solid #4040C0;
+      font-size: 7px;
+      text-align: center;
+      min-width: 44px;
+    }
+    .history-strip .h-round .h-move { font-size: 9px; font-weight: bold; display: flex; gap: 2px; align-items: center; justify-content: center; }
+    .history-strip .h-dot, .pair-detail .h-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; flex-shrink: 0; }
+    .h-dot-c { background: #5CBA3A; border-color: #2A5A1A; }
+    .h-dot-d { background: #D04040; border-color: #6A2020; }
+    .history-strip .h-round .h-score { font-size: 7px; color: #8080A0; }
+    .history-strip .h-current { border-color: #E8B830 !important; background: rgba(232,184,48,0.12); }
+
+    /* Прогрес */
+    .progress-section {
+      margin-bottom: 10px;
+    }
+    .progress-bar-bg {
+      height: 18px;
+      background: #1A1A3A;
+      border: 2px solid #4040C0;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #4040C0;
+      transition: width 0.2s;
+    }
+    .progress-label {
+      font-size: 8px;
+      color: #8080A0;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    /* Поточні очки */
+    .live-scores {
+      background: #2A2A5A;
+      border: 2px solid #4040C0;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .live-scores h3 {
+      color: #E8B830;
+      font-size: 9px;
+      margin-bottom: 8px;
+    }
+    .live-scores .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+      border-bottom: 1px dotted #4040C0;
+      font-size: 8px;
+    }
+    .live-scores .pts { color: #E8B830; }
+
+    /* Деталі пари */
+    .pair-detail {
+      background: #2A2A5A;
+      border: 2px solid #4040C0;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 9px;
+    }
+    .pair-detail h3 { color: #E8B830; font-size: 10px; margin-bottom: 8px; }
+    .pair-detail .pair-block {
+      margin-bottom: 8px;
+      border-bottom: 1px dotted #4040C0;
+      padding-bottom: 6px;
+    }
+    .pair-detail .pair-block:last-child { border-bottom: none; }
+    .pair-detail .round-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px 4px;
+      margin: 2px;
+      border: 1px solid #4040C0;
+      font-size: 7px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .chart-area {
+      background: #2A2A5A;
+      padding: 14px;
+      border: 2px solid #4040C0;
+      margin-bottom: 12px;
+    }
+    .chart-area h3 { color: #E8B830; font-size: 10px; margin-bottom: 10px; }
+    .chart-area .chart-container { position: relative; min-height: 300px; height: 480px; }
+
+    .info-box {
+      background: #2A2A5A;
+      border: 2px solid #4040C0;
+      padding: 16px;
+      margin-bottom: 12px;
+      font-size: 9px;
+      line-height: 1.8;
+      text-align: center;
+      color: #8080A0;
+    }
+    .info-box h3 { color: #E8B830; font-size: 11px; margin-bottom: 8px; }
+
+    @media (max-width: 700px) {
+      body { padding: 8px; }
+      .header { font-size: 12px; }
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .bottom-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="strategies.js"></script>
+  <script src="engine.js"></script>
+  <script>
+    // ---- Sound engine (Web Audio API) ----
+    var audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    function playTone(f, d, t, v) {
+      if (!audioCtx) return;
+      t = t || "square"; v = v || 0.04; d = d || 0.06;
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = t; o.frequency.value = f;
+      g.gain.setValueAtTime(v, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + d);
+    }
+    function sfxCooperate() { playTone(880, 0.04, "square", 0.03); }
+    function sfxDefect() { playTone(220, 0.08, "sawtooth", 0.03); }
+    function sfxNewPair() { playTone(660, 0.06, "square", 0.02); setTimeout(function() { playTone(880, 0.06, "square", 0.02); }, 60); }
+    function sfxTournamentEnd() {
+      playTone(523, 0.1, "square", 0.04);
+      setTimeout(function() { playTone(659, 0.1, "square", 0.04); }, 100);
+      setTimeout(function() { playTone(784, 0.1, "square", 0.04); }, 200);
+      setTimeout(function() { playTone(1047, 0.2, "square", 0.05); }, 300);
+    }
+
+    var h = React.createElement;
+    var useState = React.useState, useRef = React.useRef, useEffect = React.useEffect, useCallback = React.useCallback;
+
+      // Кольори для стратегій
+      var STRAT_COLORS = [
+        '#5CBA3A','#40B0F0','#D04040','#E8B830','#A080FF',
+        '#C0C0C0','#FF8840','#FF6080','#40E0D0','#80FF80',
+        '#FFB040','#D0A0FF','#60C0FF','#FFA060'
+      ];
+
+      // ---- Інфо-панель стратегії ----
+      function StrategyInfoPanel(props) {
+        var strat = props.strategy;
+        if (!strat) return null;
+        return h('div', { className: 'strategy-info', key: 'info-' + strat.id },
+          h('h3', null, '📖 ' + strat.nameUa + ' (' + strat.name + ')'),
+          h('p', null, strat.descUa),
+          h('div', { className: 'props' }, '— ' + strat.shortDescUa)
+        );
+      }
+
+      // ---- Компонент покрокової візуалізації ----
+      function StepView(props) {
+        var currentPair = props.currentPair, currentRound = props.currentRound;
+
+        if (!currentPair || currentRound == null) {
+          return h('div', { className: 'info-box', style: { fontSize: '9px', padding: '10px' } },
+            h('p', null, 'Підготовка...')
+          );
+        }
+
+        var pair = currentPair;
+        var rd = pair.match.roundsData[currentRound];
+        if (!rd) return null;
+
+        var circleClsA = rd.moveA === 'C' ? 'move-circle-c' : 'move-circle-d';
+        var circleClsB = rd.moveB === 'C' ? 'move-circle-c' : 'move-circle-d';
+        var colorA = STRAT_COLORS[props.strategies.findIndex(function(s) { return s.id === pair.idA; }) % STRAT_COLORS.length];
+        var colorB = STRAT_COLORS[props.strategies.findIndex(function(s) { return s.id === pair.idB; }) % STRAT_COLORS.length];
+        var pairIndex = props.pairIndex + 1;
+        var totalPairs = props.totalPairs;
+
+        // Історія
+        var history = [];
+        for (var ri = 0; ri <= currentRound; ri++) {
+          var hrd = pair.match.roundsData[ri];
+          if (!hrd) break;
+          history.push(hrd);
+        }
+
+        return h('div', { className: 'step-view' },
+          h('div', { className: 'pair-header' },
+            '⚔️ ' + pair.nameUaA + ' vs ' + pair.nameUaB,
+            h('span', { className: 'round-num' },
+              'Пара ' + pairIndex + ' з ' + totalPairs + ' • Раунд ' + (currentRound + 1) + ' з ' + pair.match.roundsData.length
+            )
+          ),
+          h('div', { className: 'moves-row' },
+            h('div', { className: 'move-box', style: { borderColor: colorA } },
+              h('span', { className: 'label-text' }, pair.nameUaA),
+              h('span', { className: 'move-circle ' + circleClsA }, '')
+            ),
+            h('div', { className: 'move-box', style: { borderColor: colorB } },
+              h('span', { className: 'label-text' }, pair.nameUaB),
+              h('span', { className: 'move-circle ' + circleClsB }, '')
+            )
+          ),
+          h('div', { className: 'score-line' },
+            'Очки за раунд: ' + pair.nameUaA + ' ' + rd.scoreA + ' — ' + pair.nameUaB + ' ' + rd.scoreB
+          ),
+          h('div', { className: 'history-strip' },
+            history.map(function(hrd, hi) {
+              var isCur = hi === currentRound;
+              return h('div', {
+                key: hi,
+                className: 'h-round' + (isCur ? ' h-current' : ''),
+                title: 'Р' + (hi+1) + ': ' + hrd.moveA + '/' + hrd.moveB + ' = ' + hrd.scoreA + '/' + hrd.scoreB
+              },
+                h('div', { className: 'h-move' },
+                  h('span', { className: 'h-dot ' + (hrd.moveA === 'C' ? 'h-dot-c' : 'h-dot-d') }),
+                  '/',
+                  h('span', { className: 'h-dot ' + (hrd.moveB === 'C' ? 'h-dot-c' : 'h-dot-d') })
+                ),
+                h('div', { className: 'h-score' }, hrd.scoreA + '-' + hrd.scoreB)
+              );
+            })
+          )
+        );
+      }
+
+      // ---- Прогрес ----
+      function ProgressBar(props) {
+        var pct = props.percent;
+        var label = props.label;
+        return h('div', { className: 'progress-section' },
+          h('div', { className: 'progress-bar-bg' },
+            h('div', { className: 'progress-fill', style: { width: Math.min(100, Math.max(0, pct)) + '%' } })
+          ),
+          h('div', { className: 'progress-label' }, label)
+        );
+      }
+
+      // ---- Поточні очки ----
+      function LiveScores(props) {
+        var results = props.results;
+        if (!results || results.length === 0) return null;
+        var sorted = results.slice().sort(function(a,b) { return b.totalScore - a.totalScore; });
+        return h('div', { className: 'live-scores' },
+          h('h3', null, '📊 Поточні очки'),
+          sorted.map(function(r, i) {
+            var c = STRAT_COLORS[r._index % STRAT_COLORS.length];
+            return h('div', { key: r.id, className: 'row' },
+              h('span', null, [(i+1) + '. ', h('span', { key: 'dot', style: { color: c } }, '■ '), r.nameUa]),
+              h('span', { className: 'pts' }, String(r.totalScore))
+            );
+          })
+        );
+      }
+
+      // ---- Таблиця результатів ----
+      function TournamentTable(props) {
+        var results = props.results, onSelectStrat = props.onSelectStrat, onInfoStrat = props.onInfoStrat, selectedStratId = props.selectedStratId;
+        if (!results || results.length === 0) return null;
+        var sorted = results.slice().sort(function(a,b) { return b.totalScore - a.totalScore; });
+        return h('table', { className: 'tournament-table' },
+          h('thead', null, h('tr', null,
+            h('th', null, '#'),
+            h('th', null, 'Стратегія'),
+            h('th', null, 'Середнє'),
+            h('th', null, 'Сума')
+          )),
+          h('tbody', null, sorted.map(function(r, i) {
+            var cls = i === 0 ? 'rank-1' : (i === 1 ? 'rank-2' : (i === 2 ? 'rank-3' : ''));
+            var color = STRAT_COLORS[r._index % STRAT_COLORS.length];
+            var isSelected = selectedStratId === r.id;
+            return h('tr', {
+              key: r.id,
+              className: cls,
+              style: isSelected ? { background: 'rgba(64,64,192,0.3)' } : {},
+              onClick: function() { onSelectStrat(r.id); }
+            },
+              h('td', null, String(i + 1)),
+              h('td', null,
+                h('div', { className: 'strat-name' },
+                  h('span', { className: 'strat-dot', style: { background: color } }),
+                  h('span', null, r.nameUa),
+                  h('span', {
+                    className: 'info-btn',
+                    title: props.getStratDesc(r.id),
+                    onClick: function(e) { e.stopPropagation(); onInfoStrat(r.id); }
+                  }, '?')
+                )
+              ),
+              h('td', null, r.avgScore.toFixed(2)),
+              h('td', { style: { color: '#FFFFFF', fontWeight: 'bold' } }, String(r.totalScore))
+            );
+          }))
+        );
+      }
+
+      // ---- Деталі пари ----
+      function PairDetail(props) {
+        var pairs = props.pairs, strategyId = props.strategyId;
+        if (!pairs || pairs.length === 0 || !strategyId) return null;
+        var relevant = pairs.filter(function(p) { return p.idA === strategyId || p.idB === strategyId; });
+        if (relevant.length === 0) return null;
+
+        var stratName = '';
+        var si = props.strategies.findIndex(function(s) { return s.id === strategyId; });
+        if (si >= 0) stratName = props.strategies[si].nameUa;
+
+        return h('div', { className: 'pair-detail' },
+          h('h3', null, '📋 Деталі: ' + stratName + ' проти всіх'),
+          relevant.map(function(p, idx) {
+            var oppName = p.idA === strategyId ? p.nameUaB : p.nameUaA;
+            var total = p.idA === strategyId ? p.match.totalA : p.match.totalB;
+            var roundsData = p.match.roundsData;
+            var colorOpp = STRAT_COLORS[props.strategies.findIndex(function(s) { return s.id === (p.idA === strategyId ? p.idB : p.idA); }) % STRAT_COLORS.length];
+            return h('div', { key: idx, className: 'pair-block' },
+              h('div', { style: { marginBottom: '4px', color: '#D0D0D0' } },
+                'vs ', h('span', { style: { color: colorOpp } }, oppName), ' — всього: ' + total + ' очок'
+              ),
+              h('div', null, roundsData.map(function(rd, ri) {
+                var cA = rd.moveA === 'C' ? '#5CBA3A' : '#D04040';
+                var cB = rd.moveB === 'C' ? '#5CBA3A' : '#D04040';
+                return h('span', {
+                  key: ri,
+                  className: 'round-badge',
+                  title: 'Р' + (ri+1) + ': ' + rd.moveA + '/' + rd.moveB + ' = ' + rd.scoreA + '/' + rd.scoreB
+                },
+                  h('span', { className: 'h-dot ' + (rd.moveA === 'C' ? 'h-dot-c' : 'h-dot-d') }),
+                  h('span', { style: { color: '#4040C0', margin: '0 1px' } }, '/'),
+                  h('span', { className: 'h-dot ' + (rd.moveB === 'C' ? 'h-dot-c' : 'h-dot-d') }),
+                  h('span', { style: { color: '#4040C0', margin: '0 3px' } }, '|'),
+                  h('span', null, rd.scoreA + '-' + rd.scoreB)
+                );
+              }))
+            );
+          })
+        );
+      }
+
+      // ---- Графік ----
+      function TournamentChart(props) {
+        var results = props.results;
+        var canvasRef = useRef(null);
+        var chartRef = useRef(null);
+
+        useEffect(function() {
+          if (!results || results.length === 0 || !canvasRef.current) return;
+          if (chartRef.current) { chartRef.current.destroy(); }
+          var sorted = results.slice().sort(function(a,b) { return b.totalScore - a.totalScore; });
+          var ctx = canvasRef.current.getContext('2d');
+          chartRef.current = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: sorted.map(function(r) { return r.nameUa; }),
+              datasets: [{
+                label: 'Сума очок',
+                data: sorted.map(function(r) { return r.totalScore; }),
+                backgroundColor: sorted.map(function(r) { return STRAT_COLORS[r._index % STRAT_COLORS.length] || '#8080C0'; }),
+                borderColor: sorted.map(function(r) { return STRAT_COLORS[r._index % STRAT_COLORS.length] || '#8080C0'; }),
+                borderWidth: 2,
+              }],
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              barThickness: 16,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { beginAtZero: true, grid: { color: '#4040C0' }, ticks: { color: '#C0C0C0', font: { size: 10 } } },
+                y: { grid: { display: false }, ticks: { color: '#C0C0C0', font: { size: 8, family: '"Press Start 2P", monospace' } } },
+              },
+              layout: { padding: { right: 60 } },
+            },
+            plugins: [{
+              id: 'scoreLabels',
+              afterDatasetsDraw: function(chart) {
+                var ctx2 = chart.ctx;
+                ctx2.fillStyle = '#FFFFFF';
+                ctx2.font = 'bold 8px "Press Start 2P", monospace';
+                ctx2.textAlign = 'left';
+                ctx2.textBaseline = 'middle';
+                chart.data.datasets[0].data.forEach(function(value, i) {
+                  var meta = chart.getDatasetMeta(0);
+                  var y = meta.data[i].y;
+                  var barEnd = meta.data[i].x;
+                  ctx2.fillText(String(value), barEnd + 6, y);
+                });
+              },
+            }],
+          });
+        });
+        if (!results || results.length === 0) return null;
+        return h('div', { className: 'chart-area' },
+          h('h3', null, '📈 Фінальні очки'),
+          h('div', { className: 'chart-container' }, h('canvas', { ref: canvasRef }))
+        );
+      }
+
+      // ---- Контроли ----
+      function Controls(props) {
+        var running = props.running;
+        return h('div', { className: 'controls-row' },
+          h('button', { className: 'btn btn-success', disabled: running, onClick: props.onStepByStep }, '▶ Покроково'),
+          h('button', { className: 'btn btn-primary', disabled: running, onClick: props.onFast }, '⏩ Швидко'),
+          h('span', null),
+          h('label', null, 'Раундів:'),
+          h('input', { type: 'number', id: 'roundsInput', defaultValue: '200', min: '10', max: '10000', step: '10', disabled: running, style: { width: '90px' } }),
+          props.mode === 'step' ? h('label', null, '🎚 ' + props.speed.toFixed(1) + 'x') : null,
+          props.mode === 'step' ? h('input', { type: 'range', min: '0.1', max: '50', step: '0.1', value: props.speed, onChange: function(e) { props.onSpeedChange(parseFloat(e.target.value)); } }) : null,
+          running ? h('button', { className: 'btn btn-danger', onClick: props.onStop }, '⏹ Стоп') : null
+        );
+      }
+
+      // ---- Головний додаток ----
+      function App() {
+        var _s = useState('idle'), mode = _s[0], setMode = _s[1];
+        var _s2 = useState(false), running = _s2[0], setRunning = _s2[1];
+        var _s3 = useState(2), speed = _s3[0], setSpeed = _s3[1];
+        var _s4 = useState(null), results = _s4[0], setResults = _s4[1];
+        var _s5 = useState(null), pairs = _s5[0], setPairs = _s5[1];
+        var _s6 = useState(null), selectedStratId = _s6[0], setSelectedStratId = _s6[1];
+        var _s6b = useState(null), infoStratId = _s6b[0], setInfoStratId = _s6b[1];
+        var _s7 = useState(null), stepState = _s7[0], setStepState = _s7[1];
+        var animRef = useRef(null);
+        var speedRef = useRef(speed);
+        speedRef.current = speed;
+        var stepDataRef = useRef(null);
+
+        // Індекси для стратегій (щоб кольори збігалися)
+        var strategiesWithIndex = STRATEGIES.map(function(s, i) {
+          s._index = i;
+          return s;
+        });
+
+        var stopAnim = useCallback(function() {
+          if (animRef.current) { clearTimeout(animRef.current); animRef.current = null; }
+          setRunning(false);
+          setMode('idle');
+        }, []);
+
+        // Дістати опис стратегії
+        var getStratDesc = useCallback(function(id) {
+          var s = STRATEGIES.find(function(x) { return x.id === id; });
+          return s ? s.descUa : '';
+        }, []);
+
+        // Швидка симуляція
+        var handleFast = useCallback(function() {
+            window.initAudio();
+          var inp = document.getElementById('roundsInput');
+          var rounds = inp ? parseInt(inp.value, 10) : 200;
+          if (isNaN(rounds) || rounds < 1) rounds = 200;
+          setRunning(true);
+          setMode('fast');
+          setResults(null);
+          setPairs(null);
+          setSelectedStratId(null);
+          setInfoStratId(null);
+          setStepState(null);
+          setTimeout(function() {
+            var t = runTournament(STRATEGIES, rounds);
+            setResults(t.results);
+            setPairs(t.pairs);
+            setRunning(false);
+            setMode('done');
+          }, 50);
+        }, []);
+
+        // Покрокова симуляція
+        var handleStepByStep = useCallback(function() {
+            window.initAudio();
+          var inp = document.getElementById('roundsInput');
+          var rounds = inp ? parseInt(inp.value, 10) : 200;
+          if (isNaN(rounds) || rounds < 1) rounds = 200;
+          setRunning(true);
+          setMode('step');
+          setResults(null);
+          setPairs(null);
+          setSelectedStratId(null);
+          setInfoStratId(null);
+          setStepState(null);
+          setTimeout(function() {
+            var t = runTournament(STRATEGIES, rounds);
+            // Ініціалізація покрокових даних
+            var initScores = {};
+            STRATEGIES.forEach(function(s, i) {
+              initScores[s.id] = { id: s.id, name: s.name, nameUa: s.nameUa, totalScore: 0, avgScore: 0, _index: i };
+            });
+            stepDataRef.current = {
+              pairs: t.pairs,
+              totalPairs: t.pairs.length,
+              currentPairIdx: 0,
+              currentRound: 0,
+              totalRounds: rounds,
+              scores: initScores,
+              prevRoundScores: JSON.parse(JSON.stringify(initScores)),
+            };
+            setPairs(t.pairs);
+            setStepState({
+              pairIndex: 0,
+              roundIndex: 0,
+              currentPair: t.pairs[0],
+              currentRound: 0,
+              totalPairs: t.pairs.length,
+              scores: Object.values(initScores).slice().sort(function(a,b) { return b.totalScore - a.totalScore; }),
+            });
+            scheduleNextStep();
+          }, 50);
+        }, []);
+
+        function scheduleNextStep() {
+          var data = stepDataRef.current;
+          if (!data) return;
+
+          var pair = data.pairs[data.currentPairIdx];
+            window.sfxNewPair();
+          if (!pair) { finishStepByStep(); return; }
+
+          // Перевіряємо, чи є ще раунди в цій парі
+          if (data.currentRound >= data.totalRounds) {
+            // Переходимо до наступної пари
+            data.currentPairIdx++;
+            data.currentRound = 0;
+            if (data.currentPairIdx >= data.totalPairs) {
+              finishStepByStep();
+              return;
+            }
+            pair = data.pairs[data.currentPairIdx];
+          }
+
+          // Оновлюємо scores на основі roundData поточної пари
+          var rd = pair.match.roundsData[data.currentRound];
+          var resA = data.scores[pair.idA];
+          var resB = data.scores[pair.idB];
+
+          // Повертаємо scores до попереднього стану (щоб уникнути подвійного нарахування)
+          // На першому раунді кожної пари scores вже правильні
+          // На наступних раундах — додаємо
+          resA.totalScore += rd.scoreA;
+          resB.totalScore += rd.scoreB;
+          if (rd.moveA === "C" && rd.moveB === "C") { window.sfxCooperate(); } else { window.sfxDefect(); }
+          resA.avgScore = resA.totalScore / ((data.currentPairIdx * data.totalRounds + data.currentRound + 1) || 1);
+          resB.avgScore = resB.totalScore / ((data.currentPairIdx * data.totalRounds + data.currentRound + 1) || 1);
+
+          var allScores = Object.values(data.scores);
+          var pct = ((data.currentPairIdx * data.totalRounds + data.currentRound + 1) / (data.totalPairs * data.totalRounds)) * 100;
+          var progLabel = 'Прогрес: пара ' + (data.currentPairIdx + 1) + '/' + data.totalPairs + ', раунд ' + (data.currentRound + 1) + '/' + data.totalRounds;
+
+          setStepState({
+            pairIndex: data.currentPairIdx,
+            roundIndex: data.currentRound,
+            currentPair: pair,
+            currentRound: data.currentRound,
+            totalPairs: data.totalPairs,
+            scores: allScores.slice().sort(function(a,b) { return b.totalScore - a.totalScore; }),
+            percent: pct,
+            progressLabel: progLabel,
+          });
+
+          data.currentRound++;
+          var delay = Math.max(16, Math.floor(200 / speedRef.current));
+          animRef.current = setTimeout(scheduleNextStep, delay);
+        }
+
+        function finishStepByStep() {
+            window.sfxTournamentEnd();
+          var inp = document.getElementById('roundsInput');
+          var rounds = inp ? parseInt(inp.value, 10) : 200;
+          var t = runTournament(STRATEGIES, rounds);
+          stepDataRef.current = null;
+          setResults(t.results);
+          setPairs(t.pairs);
+          setStepState(null);
+          setRunning(false);
+          setMode('done');
+        }
+
+        useEffect(function() {
+          return function() { if (animRef.current) clearTimeout(animRef.current); };
+        }, []);
+
+        // Клік на рядок → деталі ходів
+        var handleSelectStrat = useCallback(function(id) {
+          setSelectedStratId(function(prev) { return prev === id ? null : id; });
+        }, []);
+        // Клік на ? → інфо про стратегію
+        var handleInfoStrat = useCallback(function(id) {
+          setInfoStratId(function(prev) { return prev === id ? null : id; });
+        }, []);
+
+        var infoStrategy = infoStratId ? STRATEGIES.find(function(s) { return s.id === infoStratId; }) : null;
+
+        return h('div', null,
+          h('div', { className: 'header' },
+            '🎮 Турнір Аксельрода',
+            h('small', null, 'Повторювана дилема в\'язня — 15 стратегій у круговому турнірі')
+          ),
+          h('div', { className: 'container' },
+            h(Controls, {
+              mode: mode, running: running, speed: speed,
+              onStepByStep: handleStepByStep,
+              onFast: handleFast,
+              onSpeedChange: setSpeed,
+              onStop: stopAnim,
+            }),
+
+            // Порожній стан
+            (mode === 'idle' && !running) ?
+              h('div', { className: 'info-box' },
+                h('h3', null, '🤖 Ласкаво просимо до турніру стратегій!'),
+                h('p', null, '15 стратегій змагаються в повторюваній дилемі в\'язня.'),
+                h('p', null, 'Оберіть "Покроково" для анімації або "Швидко" для миттєвого результату.'),
+                h('br', null),
+                h('p', { style: { fontSize: '8px', color: '#8080A0' } }, 'Матриця очок за раунд:'),
+                h('div', { style: { display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '6px', fontSize: '8px' } },
+                  h('span', null, h('span', { style: { color: '#5CBA3A' } }, 'C'), ',', h('span', { style: { color: '#5CBA3A' } }, 'C'), ': 3,3'),
+                  h('span', null, h('span', { style: { color: '#D04040' } }, 'D'), ',', h('span', { style: { color: '#D04040' } }, 'D'), ': 1,1'),
+                  h('span', null, h('span', { style: { color: '#5CBA3A' } }, 'C'), ',', h('span', { style: { color: '#D04040' } }, 'D'), ': 0,5'),
+                  h('span', null, h('span', { style: { color: '#D04040' } }, 'D'), ',', h('span', { style: { color: '#5CBA3A' } }, 'C'), ': 5,0')
+                )
+              ) : null,
+
+            // Стан завантаження
+            (running && mode === 'fast') ?
+              h('div', { className: 'info-box' },
+                h('h3', null, '⏳ Прорахунок турніру...')
+              ) : null,
+
+            // Покрокова візуалізація
+            (mode === 'step' && stepState) ?
+              h('div', null,
+                h(StepView, {
+                  currentPair: stepState.currentPair,
+                  currentRound: stepState.currentRound,
+                  pairIndex: stepState.pairIndex,
+                  totalPairs: stepState.totalPairs || 0,
+                  strategies: strategiesWithIndex,
+                }),
+                h(ProgressBar, {
+                  percent: stepState.percent || 0,
+                  label: stepState.progressLabel || '',
+                }),
+                h(LiveScores, { results: stepState.scores })
+              ) : null,
+
+            // Інфо про обрану стратегію (по кліку на ?)
+            infoStrategy ?
+              h(StrategyInfoPanel, { strategy: infoStrategy }) : null,
+
+            // Таблиця результатів
+            results ?
+              h(TournamentTable, {
+                results: results,
+                selectedStratId: selectedStratId,
+                onSelectStrat: handleSelectStrat,
+                onInfoStrat: handleInfoStrat,
+                getStratDesc: getStratDesc,
+              }) : null,
+
+            // Деталі пари
+            (pairs && selectedStratId) ?
+              h(PairDetail, {
+                pairs: pairs,
+                strategyId: selectedStratId,
+                strategies: strategiesWithIndex,
+              }) : null,
+
+            // Графік
+            (mode === 'done' && results) ?
+              h(TournamentChart, { results: results }) : null
+          )
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+    
+  </script>
+</body>
+</html>
